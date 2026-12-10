@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Quiz-Duell – Hinter verzauberten Fenstern</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14183a;--bg2:#1f2552;--gold:#ffcf3f;--r:#e21b3c;--b:#1368ce;--y:#d89e00;--g:#26890c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(circle at 50% -10%,#2c347a,var(--bg) 60%);color:#fff;font:18px/1.45 Nunito,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+h1,h2,.big{font-family:"Baloo 2",system-ui,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,input{font:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.stage{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,40px)}
+.hide{display:none!important}
+.btn{background:var(--gold);color:#1a1a1a;font-weight:800;padding:12px 26px;font-size:20px;box-shadow:0 5px 0 #b38900}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #b38900}
+.btn:disabled{opacity:.4}
+.ghost{background:transparent;color:#fff;border:2px solid #fff6;padding:10px 18px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.card{background:var(--bg2);border-radius:16px;padding:18px 20px}
+.gold{color:var(--gold)}
+.msg{font-size:18px;opacity:.85}
+.err{background:#e21b3c33;border:2px solid var(--r);padding:10px 14px;border-radius:10px;margin-top:12px}
+/* Host: Lobby */
+.lobby{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;margin-top:20px}
+#qr{background:#fff;padding:14px;border-radius:16px;width:fit-content}
+#qr img,#qr canvas{display:block;width:min(300px,70vw)!important;height:auto!important}
+.link{font-size:14px;word-break:break-all;opacity:.8;margin-top:8px}
+.names{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.chip{background:#fff;color:#14183a;font-weight:800;padding:8px 14px;border-radius:999px;animation:pop .3s}
+@keyframes pop{from{transform:scale(.4)}to{transform:scale(1)}}
+@media(max-width:760px){.lobby{grid-template-columns:minmax(0,1fr)}}
+/* Frage */
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.timer{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-family:"Baloo 2";font-size:36px;font-weight:800;background:conic-gradient(var(--gold) calc(var(--p,1)*360deg),#ffffff22 0)}
+.timer span{width:68px;height:68px;border-radius:50%;background:var(--bg);display:grid;place-items:center}
+.q{background:#fff;color:#14183a;border-radius:16px;padding:clamp(18px,3vw,34px);text-align:center;font-size:clamp(26px,4vw,46px);font-family:"Baloo 2";font-weight:800;line-height:1.1;margin-bottom:16px}
+.ans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.a{display:flex;align-items:center;gap:14px;padding:18px 20px;border-radius:14px;font-size:clamp(18px,2.6vw,30px);font-weight:700;min-height:90px;color:#fff;text-align:left;box-shadow:0 6px 0 #0005;transition:opacity .3s,transform .3s}
+.a .sh{font-size:40px;line-height:1;flex:none}
+.a.dim{opacity:.25}.a.ok{transform:scale(1.03);outline:5px solid #fff}
+.a0{background:var(--r)}.a1{background:var(--b)}.a2{background:var(--y)}.a3{background:var(--g)}
+.count{font-family:"Baloo 2";font-size:24px}
+.expl{margin-top:14px;font-size:20px;background:#ffffff14;border-left:6px solid var(--gold);padding:10px 14px;border-radius:8px}
+/* Rangliste */
+.bar{display:flex;align-items:center;gap:12px;margin:10px 0}
+.bar .nm{width:190px;font-weight:700;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .track{flex:1;background:#ffffff14;border-radius:10px;height:44px;overflow:hidden}
+.bar .fill{height:100%;border-radius:10px;background:var(--gold);color:#14183a;transition:width .8s ease;display:flex;align-items:center;justify-content:flex-end;padding-right:12px;font-family:"Baloo 2";font-weight:800;font-size:22px;min-width:64px}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:14px;margin:24px 0}
+.pod{width:min(200px,30vw);text-align:center}
+.pod .blk{border-radius:12px 12px 0 0;display:grid;place-items:center;font-family:"Baloo 2";font-size:48px;font-weight:800;color:#14183a}
+.pod .who{font-size:22px;font-weight:800;margin-bottom:6px}
+/* Spieler */
+.pl{max-width:640px;margin:0 auto;padding:20px;min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:16px;text-align:center}
+.pl input{width:100%;padding:14px;font-size:22px;border-radius:12px;border:0;text-align:center}
+.pa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;flex:1;max-height:70vh}
+.pa .a{flex-direction:column;justify-content:center;text-align:center;font-size:20px;min-height:120px}
+.pa .a .sh{font-size:56px}
+.res{font-family:"Baloo 2";font-size:44px;font-weight:800}
+.ok-bg{background:#26890c}.no-bg{background:#e21b3c}
+@media(max-width:600px){.ans{grid-template-columns:minmax(0,1fr)}.bar .nm{width:110px;font-size:16px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ SPIELLEITER (Beamer) ============ -->
+<section id="hSetup" class="stage hide">
+  <h1 class="gold" style="font-size:clamp(34px,5vw,60px)">Quiz-Duell</h1>
+  <p class="msg" id="hTitle"></p>
+  <div class="row" style="margin:16px 0 4px"><span>Kapitel:</span><span class="row" id="kap"></span></div>
+  <div class="row" style="margin:12px 0 16px">
+    <span>Zeit pro Frage:</span>
+    <button class="ghost" data-t="20">20 s</button><button class="ghost" data-t="30">30 s</button><button class="ghost" data-t="45">45 s</button>
+  </div>
+  <button class="btn" id="hOpen">Spielraum öffnen ▶</button>
+  <div id="hSetupErr"></div>
+  <p class="msg" style="margin-top:18px">Die Kinder scannen danach den QR-Code mit dem iPad, geben ihren Namen ein und spielen mit.
+  Lass dieses Fenster während des ganzen Spiels offen.</p>
+</section>
+
+<section id="hLobby" class="stage hide">
+  <h1 style="font-size:clamp(30px,4.5vw,52px)">Scannt den QR-Code und gebt euren Namen ein!</h1>
+  <div class="lobby">
+    <div>
+      <div id="qr"></div>
+      <div class="link" id="joinLink"></div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2><span id="pCount">0</span> Spieler im Raum</h2>
+        <button class="btn" id="hStart" disabled>Los geht’s ▶</button>
+      </div>
+      <div class="names" id="names"><span class="msg">Warte auf Spieler …</span></div>
+    </div>
+  </div>
+  <div id="hErr"></div>
+</section>
+
+<section id="hQ" class="stage hide">
+  <div class="top">
+    <span class="count" id="hNum"></span>
+    <div class="timer" id="hTimer"><span id="hSec"></span></div>
+    <div class="row">
+      <span class="count"><span id="hAnswered">0</span> Antworten</span>
+      <button class="ghost" id="hReveal">Auflösen</button>
+      <button class="btn hide" id="hBoard">Rangliste ▶</button>
+    </div>
+  </div>
+  <div class="q" id="hText"></div>
+  <div class="ans" id="hAns"></div>
+  <div class="expl hide" id="hExpl"></div>
+</section>
+
+<section id="hRank" class="stage hide">
+  <h1 class="gold" id="rTitle" style="font-size:clamp(34px,5vw,56px);margin-bottom:12px">Zwischenstand</h1>
+  <div class="podium hide" id="podium"></div>
+  <div id="bars"></div>
+  <div class="row" style="margin-top:22px">
+    <button class="btn" id="hNext">Nächste Frage ▶</button>
+  </div>
+</section>
+
+<!-- ============ SPIELER (iPad) ============ -->
+<section id="pJoin" class="pl hide">
+  <h1 class="gold" style="font-size:44px">Quiz-Duell</h1>
+  <p class="msg" id="pStatus">Verbinde mit dem Spiel …</p>
+  <input id="pName" maxlength="16" placeholder="Dein Name" autocomplete="off" aria-label="Dein Name">
+  <button class="btn" id="pJoinBtn" disabled>Mitspielen</button>
+  <div id="pErr"></div>
+</section>
+
+<section id="pWait" class="pl hide">
+  <h1 class="big" id="pWaitTitle" style="font-size:38px">Du bist dabei!</h1>
+  <p class="msg" id="pWaitMsg">Schau zum Beamer – gleich geht’s los.</p>
+</section>
+
+<section id="pQ" class="pl hide" style="justify-content:flex-start">
+  <p class="msg" id="pNum"></p>
+  <h2 id="pText" style="font-size:24px"></h2>
+  <div class="pa" id="pAns"></div>
+</section>
+
+<section id="pRes" class="pl hide">
+  <div class="res" id="pResTitle"></div>
+  <p class="big" id="pResPts" style="font-size:30px"></p>
+  <p class="msg" id="pResRank"></p>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+/* =========================================================
+   FRAGEN – hier kannst du für jedes Kapitel neue Fragen eintragen.
+   c = Nummer der richtigen Antwort (0 = erste, 1 = zweite, …)
+   ========================================================= */
+const BUCH = "„Hinter verzauberten Fenstern“";
+const KAPITEL = [
+{name:"Kapitel 3: Der verschwundene Mantel", fragen:[
+ {q:"Was liegt in Ollis Kalender an diesem Morgen?",a:["ein Schokoladenstern","eine Schokoladenglocke","ein Schokoladennikolaus","ein Bonbon"],c:1,e:"Olli erzählt beim Frühstück von seiner Schokoladenglocke."},
+ {q:"Wo hängt Mama den Kalender auf?",a:["an der Zimmertür","in der Küche","über Julias Bett","am Fenster"],c:2,e:"Julia möchte den Kalender über ihrem Bett haben."},
+ {q:"Was sieht Mama hinter dem ersten Fenster?",a:["einen Dachboden","eine Küche","einen Garten","einen Weihnachtsbaum"],c:0,e:"Mama meint enttäuscht, es sei ja nur ein Dachboden."},
+ {q:"Warum klopft Julias Herz wie verrückt?",a:["Sie kommt zu spät zur Schule.","Der Mantel ist verschwunden.","Olli hat den Kalender kaputt gemacht.","Mama schimpft mit ihr."],c:1,e:"Am Bügel hängt nur noch ein leerer Kleiderbügel."},
+ {q:"Was hängt am Abend plötzlich am Kleiderständer?",a:["ein schwarzer Hut","ein roter Schal","eine karierte Jacke","ein Pelzmantel"],c:2,e:"Die Jacke ist rot-grün kariert und hat eine Papierblume im Knopfloch."},
+ {q:"Was erzählt Julia ihrem Bruder über die Jacke?",a:["Sie hat sie dazugemalt.","Die Jacke war schon immer da.","Papa hat sie gemalt.","Der Kalender ist verzaubert."],c:0,e:"Julia schwindelt, damit Olli ihr Geheimnis nicht entdeckt."},
+ {q:"Wie sorgt Julia dafür, dass Olli nicht in ihr Zimmer kommt?",a:["Stuhl vor die Tür","Sie schließt ab.","Sie ruft Papa.","Licht aus"],c:1,e:"Sie holt ihren Geheimschlüssel aus dem Regal und schließt ab."},
+ {q:"Was bietet Olli an, damit er hereindarf?",a:["sein Spielzeugauto","die Schokolade aus seinem Kalender","seinen Nachtisch","sein Taschengeld"],c:1,e:"Julia lehnt ab – und öffnet allein das zweite Fenster."}
+]},
+{name:"Kapitel 5: Ein abenteuerlicher Ausflug", fragen:[
+ {q:"Warum will Julia nicht mit zu den Freunden ihrer Eltern?",a:["Sie ist krank.","Sie hat keine Lust, mit den Knirpsen zu spielen.","Sie muss Hausaufgaben machen.","Sie hat Streit mit Mama."],c:1,e:"Die Freunde haben zwei Kinder in Ollis Alter – darauf hat Julia keine Lust."},
+ {q:"Womit lenkt Julia Olli vom Kalender ab?",a:["mit Gummibärchen","mit einem Comic","mit dem Fernseher","mit Schokolade"],c:0,e:"Eine Tüte Gummibärchen hilft – Olli soll das Geheimnis nicht entdecken."},
+ {q:"Wie heißt der kleine Erfinder mit vollem Namen?",a:["Jakobus Jammernich","Jakob Bratapfel","Jakobus Kalendermann","Jakob Jammerlich"],c:0,e:"Er stellt sich als Jakobus Jammernich vor."},
+ {q:"Wohin will Jakobus mit Julia?",a:["zum See","zum Weihnachtsmann","zum König","in die Stadt"],c:2,e:"Alle Kalenderhausgäste werden dem König vorgestellt."},
+ {q:"Was gibt Jakobus Julia, damit sie nicht friert?",a:["einen schwarzen Mantel","eine bunte Strickjacke","eine Mütze","eine Decke"],c:1,e:"Die dicke, bunte Strickjacke ist wunderbar warm."},
+ {q:"Womit fliegen Julia und Jakobus zum Schloss?",a:["mit einem Flugzeug","mit einem fliegenden Teppich","mit einem Ballon an einer Badewanne","auf einem Drachen"],c:2,e:"Der bunte Ballon wird an einer alten Badewanne festgehakt."},
+ {q:"Warum stehen viele Kalenderhäuser leer?",a:["Ein Sturm hat sie zerstört.","Die Bewohner hatten keine Lust mehr zu warten, dass jemand ein Fenster öffnet.","Der König hat sie vertrieben.","Dort ist es zu kalt."],c:1,e:"Sie warteten lange vergeblich auf ein Kind – dann gingen sie fort."},
+ {q:"Warum kommen kaum noch Kinder in die Kalenderhäuser?",a:["wegen der Schokoladenkalender","weil die Häuser zu klein sind","weil Kinder Angst haben","weil es keine Fenster mehr gibt"],c:0,e:"Viele Kinder wollen lieber Schokolade statt Bilder von Zimmern und Leuten."},
+ {q:"Was müssen Julia und Jakobus vor dem König tragen?",a:["eine Krone","einen Hut","Handschuhe","einen Umhang"],c:1,e:"Der Türsteher gibt ihnen Hüte – Julias ist golden mit einer blauen Feder."}
+]}
+];
+let Q = [];
+/* ========================================================= */
+
+const SH=["■","▲","●","◆"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const views=["hSetup","hLobby","hQ","hRank","pJoin","pWait","pQ","pRes"];
+const show=id=>views.forEach(v=>$(v).classList.toggle("hide",v!==id));
+const errBox=(el,t)=>{$(el).innerHTML=`<div class="err">${esc(t)}</div>`};
+const PEER_OPTS={debug:0};
+const joinId=new URLSearchParams(location.search).get("join");
+
+if(!window.Peer){document.body.innerHTML='<div class="stage"><h1>Keine Verbindung</h1><p>Die Spiel-Bibliothek konnte nicht geladen werden. Bitte Internetverbindung prüfen und neu laden.</p></div>';}
+else if(joinId) player(joinId); else host();
+
+/* ---------------- SPIELLEITER ---------------- */
+function host(){
+  let T=30, peer, players={}, qi=-1, left=0, tick=null, open=false, revealed=false;
+  const sel=KAPITEL.map(()=>true);
+  const drawKap=()=>{
+    $("kap").innerHTML=KAPITEL.map((k,i)=>`<button class="ghost" data-k="${i}" style="${sel[i]?"background:#ffcf3f;color:#1a1a1a":""}">${sel[i]?"✔ ":""}${esc(k.name)} (${k.fragen.length})</button>`).join("");
+    Q=KAPITEL.filter((k,i)=>sel[i]).flatMap(k=>k.fragen);
+    $("hTitle").textContent=BUCH+" · "+Q.length+" Fragen";
+    $("hOpen").disabled=!Q.length;
+  };
+  $("kap").onclick=e=>{const b=e.target.closest("[data-k]");if(!b)return;sel[+b.dataset.k]=!sel[+b.dataset.k];drawKap()};
+  drawKap();
+  const markT=()=>document.querySelectorAll("[data-t]").forEach(b=>{const on=+b.dataset.t===T;b.style.background=on?"#ffcf3f":"";b.style.color=on?"#1a1a1a":""});
+  document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{T=+b.dataset.t;markT()});
+  markT();show("hSetup");
+
+  $("hOpen").onclick=()=>{
+    $("hOpen").disabled=true;$("hOpen").textContent="Öffne Spielraum …";
+    const fail=t=>{$("hOpen").disabled=false;$("hOpen").textContent="Nochmal versuchen ▶";errBox("hSetupErr",t)};
+    if(location.protocol!=="https:"){fail("Die Datei muss über GitHub Pages geöffnet werden (Adresse beginnt mit https://…github.io). Direkt vom Computer oder in der Vorschau funktioniert der QR-Code nicht.");return}
+    const id="hvf-"+Math.random().toString(36).slice(2,8);
+    peer=new Peer(id,PEER_OPTS);
+    const to=setTimeout(()=>{if(!open){try{peer.destroy()}catch(e){}fail("Keine Verbindung zum Spielserver (0.peerjs.com). Vermutlich blockiert das Schulnetz die Verbindung. Teste es einmal über einen Handy-Hotspot.")}},12000);
+    peer.on("open",()=>{clearTimeout(to);
+      const url=location.origin+location.pathname+"?join="+id;
+      $("qr").innerHTML="";if(window.QRCode)new QRCode($("qr"),{text:url,width:600,height:600,correctLevel:QRCode.CorrectLevel.M});
+      $("joinLink").textContent=url;
+      open=true;show("hLobby");
+    });
+    peer.on("connection",conn=>conn.on("data",d=>onMsg(conn,d)));
+    peer.on("error",e=>{clearTimeout(to);if(!open){fail("Verbindungsfehler ("+e.type+"). Bitte nochmal versuchen.");return}errBox("hErr","Verbindungsproblem ("+e.type+"). Seite neu laden und nochmal versuchen. Wenn es im Schul-WLAN dauerhaft nicht klappt, blockiert das Netz vermutlich die Verbindung.");});
+  };
+
+  function onMsg(conn,d){
+    if(!d||typeof d!=="object")return;
+    if(d.type==="join"){
+      const name=String(d.name||"").trim().slice(0,16);
+      if(!name)return;
+      const key=name.toLowerCase();
+      if(players[key]&&players[key].conn&&players[key].conn.open&&players[key].conn!==conn){
+        conn.send({type:"nameTaken"});return;
+      }
+      players[key]=players[key]||{name,pts:0,gain:0,ans:null};
+      players[key].conn=conn;conn.key=key;
+      conn.on("close",()=>{if(players[key]&&players[key].conn===conn)players[key].conn=null;drawNames()});
+      conn.send({type:"welcome",name:players[key].name});
+      drawNames();
+      if(qi>=0&&!revealed&&qi<Q.length)sendQ(players[key]);
+    }
+    if(d.type==="answer"&&conn.key&&!revealed&&qi>=0){
+      const p=players[conn.key];
+      if(p&&p.ans===null&&d.q===qi&&d.a>=0&&d.a<4){p.ans={a:d.a,left};updCount()}
+    }
+  }
+  const list=()=>Object.values(players);
+  function drawNames(){
+    const l=list();
+    $("pCount").textContent=l.length;
+    $("hStart").disabled=!l.length;
+    $("names").innerHTML=l.length?l.map(p=>`<span class="chip" style="${p.conn?"":"opacity:.4"}">${esc(p.name)}</span>`).join(""):'<span class="msg">Warte auf Spieler …</span>';
+  }
+  function send(p,m){try{if(p.conn&&p.conn.open)p.conn.send(m)}catch(e){}}
+  function sendQ(p){const d=Q[qi];send(p,{type:"q",q:qi,n:Q.length,text:d.q,a:d.a,ans:p.ans?p.ans.a:null})}
+
+  $("hStart").onclick=()=>{qi=0;showQ()};
+  function showQ(){
+    const d=Q[qi];revealed=false;
+    list().forEach(p=>{p.ans=null;p.gain=0;sendQ(p)});
+    $("hNum").textContent=`Frage ${qi+1} von ${Q.length}`;
+    $("hText").textContent=d.q;
+    $("hAns").innerHTML=d.a.map((t,i)=>`<div class="a a${i}"><span class="sh">${SH[i]}</span><span>${esc(t)}</span></div>`).join("");
+    $("hExpl").classList.add("hide");$("hBoard").classList.add("hide");$("hReveal").classList.remove("hide");
+    updCount();show("hQ");
+    left=T;clearInterval(tick);updT();
+    tick=setInterval(()=>{left=Math.max(0,left-0.1);updT();if(left<=0)reveal()},100);
+  }
+  function updT(){$("hSec").textContent=Math.ceil(left);$("hTimer").style.setProperty("--p",left/T)}
+  function updCount(){
+    const l=list(),n=l.filter(p=>p.ans).length;
+    $("hAnswered").textContent=n+" / "+l.length;
+    if(l.length&&n===l.filter(p=>p.conn||p.ans).length&&!revealed&&qi>=0)reveal();
+  }
+  $("hReveal").onclick=()=>reveal();
+  function reveal(){
+    if(revealed)return;revealed=true;clearInterval(tick);
+    const d=Q[qi];
+    document.querySelectorAll("#hAns .a").forEach((el,i)=>el.classList.add(i===d.c?"ok":"dim"));
+    list().forEach(p=>{p.gain=p.ans&&p.ans.a===d.c?Math.round(500+500*p.ans.left/T):0;p.pts+=p.gain});
+    const ranked=[...list()].sort((a,b)=>b.pts-a.pts);
+    ranked.forEach((p,i)=>send(p,{type:"result",ok:p.gain>0,answered:!!p.ans,gain:p.gain,pts:p.pts,rank:i+1,of:ranked.length,last:qi===Q.length-1}));
+    $("hExpl").textContent=d.e;$("hExpl").classList.remove("hide");
+    $("hReveal").classList.add("hide");$("hBoard").classList.remove("hide");
+  }
+  $("hBoard").onclick=board;
+  function board(){
+    const last=qi===Q.length-1,s=[...list()].sort((a,b)=>b.pts-a.pts),max=Math.max(1,...s.map(p=>p.pts));
+    $("rTitle").textContent=last?"🏆 Endstand":"Zwischenstand";
+    const shown=last?s:s.slice(0,8);
+    $("bars").innerHTML=shown.map((p,i)=>`<div class="bar"><span class="nm">${i+1}. ${esc(p.name)}</span><div class="track"><div class="fill" style="width:0" data-w="${Math.max(6,p.pts/max*100)}">${p.pts}</div></div></div>`).join("");
+    requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll(".fill").forEach(f=>f.style.width=f.dataset.w+"%")));
+    $("podium").classList.toggle("hide",!last);
+    if(last){
+      const o=[s[1],s[0],s[2]],h=[140,200,100],m=["2","1","3"],c=["#cfd6e6","#ffcf3f","#e0a26a"];
+      $("podium").innerHTML=o.map((p,i)=>p?`<div class="pod"><div class="who">${esc(p.name)}</div><div class="blk" style="height:${h[i]}px;background:${c[i]}">${m[i]}</div></div>`:"").join("");
+      list().forEach(p=>send(p,{type:"end",rank:s.indexOf(p)+1,of:s.length,pts:p.pts}));
+    }
+    $("hNext").textContent=last?"Neues Spiel":"Nächste Frage ▶";
+    show("hRank");
+  }
+  $("hNext").onclick=()=>{
+    if(qi===Q.length-1){list().forEach(p=>{p.pts=0;p.gain=0;p.ans=null;send(p,{type:"lobby"})});qi=-1;drawNames();show("hLobby");return}
+    qi++;showQ();
+  };
+  window.addEventListener("beforeunload",e=>{if(open){e.preventDefault();e.returnValue=""}});
+}
+
+/* ---------------- SPIELER ---------------- */
+function player(hostId){
+  show("pJoin");
+  let conn=null, myName="", curQ=-1;
+  try{$("pName").value=localStorage.getItem("qd-name")||""}catch(e){}
+  const peer=new Peer(undefined,PEER_OPTS);
+  peer.on("open",()=>connect());
+  peer.on("error",e=>{
+    if(e.type==="peer-unavailable")errBox("pErr","Das Spiel wurde nicht gefunden. Ist der Spielraum am Beamer noch offen? Scanne den QR-Code nochmal.");
+    else errBox("pErr","Verbindungsproblem ("+e.type+"). Seite neu laden.");
+  });
+  function connect(){
+    conn=peer.connect(hostId,{reliable:true});
+    conn.on("open",()=>{
+      $("pStatus").textContent="Verbunden! Gib deinen Namen ein.";$("pJoinBtn").disabled=false;$("pErr").innerHTML="";
+      if(myName)conn.send({type:"join",name:myName});
+    });
+    conn.on("data",onMsg);
+    conn.on("close",()=>{$("pStatus").textContent="Verbindung unterbrochen – verbinde neu …";show("pJoin");setTimeout(connect,1500)});
+  }
+  const join=()=>{
+    const n=$("pName").value.trim();
+    if(!n){$("pName").focus();return}
+    myName=n;try{localStorage.setItem("qd-name",n)}catch(e){}
+    conn&&conn.open&&conn.send({type:"join",name:n});
+  };
+  $("pJoinBtn").onclick=join;
+  $("pName").addEventListener("keydown",e=>{if(e.key==="Enter")join()});
+
+  function onMsg(d){
+    if(!d||typeof d!=="object")return;
+    if(d.type==="nameTaken"){myName="";errBox("pErr","Diesen Namen gibt es schon. Bitte wähle einen anderen.");show("pJoin")}
+    if(d.type==="welcome"){$("pWaitTitle").textContent="Hallo "+d.name+"!";$("pWaitMsg").textContent="Du bist dabei. Schau zum Beamer – gleich geht’s los.";show("pWait")}
+    if(d.type==="lobby"){$("pWaitTitle").textContent="Neue Runde!";$("pWaitMsg").textContent="Warte, bis es losgeht.";show("pWait")}
+    if(d.type==="q"){
+      curQ=d.q;
+      $("pNum").textContent=`Frage ${d.q+1} von ${d.n}`;
+      $("pText").textContent=d.text;
+      $("pAns").innerHTML=d.a.map((t,i)=>`<button class="a a${i}" data-i="${i}"><span class="sh">${SH[i]}</span><span>${esc(t)}</span></button>`).join("");
+      if(d.ans!==null&&d.ans!==undefined)answered();else show("pQ");
+    }
+    if(d.type==="result"){
+      const r=$("pRes");r.classList.remove("ok-bg","no-bg");r.classList.add(d.ok?"ok-bg":"no-bg");
+      $("pResTitle").textContent=d.ok?"Richtig! ✔":(d.answered?"Leider falsch ✘":"Zu spät ⏰");
+      $("pResPts").textContent=(d.gain?"+"+d.gain+" Punkte · ":"")+"Gesamt: "+d.pts;
+      $("pResRank").textContent=`Du bist auf Platz ${d.rank} von ${d.of}.`+(d.last?"":" Gleich kommt die nächste Frage!");
+      show("pRes");
+    }
+    if(d.type==="end"){
+      const r=$("pRes");r.classList.remove("ok-bg","no-bg");
+      $("pResTitle").textContent=d.rank===1?"🏆 Du hast gewonnen!":"Spiel vorbei!";
+      $("pResPts").textContent="Platz "+d.rank+" von "+d.of;
+      $("pResRank").textContent="Deine Punkte: "+d.pts;
+      show("pRes");
+    }
+  }
+  $("pAns").onclick=e=>{
+    const b=e.target.closest("button");if(!b||!conn||!conn.open)return;
+    conn.send({type:"answer",q:curQ,a:+b.dataset.i});answered();
+  };
+  function answered(){$("pWaitTitle").textContent="Antwort abgeschickt!";$("pWaitMsg").textContent="Warte auf die anderen …";show("pWait")}
+}
+}
+</script>
+</body>
+</html>
